@@ -11,7 +11,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  # Build the action and run the unit tests across all supported operating systems.
+  # Build the action, run the unit tests and run the built action once on each supported operating system.
+  # macOS-latest is GitHub's standard arm64 runner: the smallest and most widely available macOS machine.
   package:
     name: package (${{ matrix.operating-system }})
     runs-on: ${{ matrix.operating-system }}
@@ -51,6 +52,19 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm test
 
+      # Run the built action once on each operating system. The version matrix below runs on Linux only, so
+      # each platform costs a single runner (macOS runners are the scarcest).
+      - name: Run the built action with a pinned version
+        uses: ./
+        with:
+          version: v22.3
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check protoc version
+        shell: bash
+        run: |
+          [[ "$(protoc --version)" == "libprotoc 22.3" ]]
+
   # Exercise the built action end-to-end with its default inputs.
   integration-defaults:
     runs-on: ubuntu-latest
@@ -77,18 +91,15 @@ jobs:
         # Verify that protoc was installed
         run: protoc --version
 
-  # Exercise the built action with pinned versions across all supported operating systems.
+  # Exercise the built action with each kind of version input. The resolution logic is platform independent,
+  # so this runs on Linux only; the package job covers running the action on each operating system.
   integration-version:
-    name: integration-version (${{ matrix.version.input }}, ${{ matrix.runs-on }})
-    runs-on: ${{ matrix.runs-on }}
+    name: integration-version (${{ matrix.version.input }})
+    runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
-        runs-on:
-          - ubuntu-latest
-          - windows-latest
-          - macos-latest
         version:
           - input: v22.x
             expected: "libprotoc 22.5"

@@ -1,4 +1,7 @@
 {
     "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "allowJs": true
+    },
     "include": ["__tests__/**/*", "lib/**/*", "src/**/*", "jest.config.js"]
 }
